@@ -42,9 +42,9 @@ MIN_FIRST_BUY = 5_000_000       # 0.005 SOL: smallest first buy worth sending
 PROBE_AGE_MAX = 10              # slots: only probe coins this young
 TOPUP_AGE_MAX = 120             # slots: top-ups only this soon after launch
 TOPUP_MAX_MULT = 1.35           # top up only while price <= 1.35x first price
-TAKE_PROFIT = 1.25              # sell all at +25% over break-even
+TAKE_PROFIT = 1.15              # sell all at +15% over break-even
 STOP_LOSS = 0.85                # sell all at -15% under break-even
-MAX_HOLD_SLOTS = 900            # slots: sell whatever is left after this
+MAX_HOLD_SLOTS = 300            # slots: sell whatever is left after this
 BUY_SLIPPAGE_BPS = 10_000       # wide open: 2-slot latency on a fast coin
 SELL_SLIPPAGE_BPS = 10_000      # must not reject the exit
 
@@ -52,6 +52,8 @@ SELL_SLIPPAGE_BPS = 10_000      # must not reject the exit
 seen = {}
 # mints already round-tripped: never re-enter (membership only, never iterated)
 exited = {}
+# mints with a sell order sent and not yet reported filled (membership only)
+selling = {}
 
 
 def _price(curve):
@@ -84,8 +86,19 @@ def on_batch(state, batch):
             if info is not None and info[3] is None:
                 info[3] = e["creator"]
 
+    # A sell fills 2 slots after it is decided; until the fill is reported
+    # the position still shows as held, so never send a second sell for it.
+    for f in batch["fills"]:
+        if f["side"] == "sell":
+            selling.pop(f["mint"], None)
+    for mint in list(selling.keys()):
+        if mint not in state.positions:
+            selling.pop(mint, None)
+
     # --- exits first: take-profit, stop, max-hold, creator sold -----------
     for mint, holding in state.positions.items():
+        if mint in selling:
+            continue
         curve = state.curves.get(mint)
         if curve is None or curve.complete:
             continue
@@ -106,12 +119,9 @@ def on_batch(state, batch):
                            "token_amount": holding.token_amount,
                            "max_slippage_bps": SELL_SLIPPAGE_BPS})
             exited[mint] = True
+            selling[mint] = True
 
     # Creator sold while we hold: exit at once.
-    selling = {}
-    for o in orders:
-        if o["side"] == "sell":
-            selling[o["mint"]] = True
     for e in batch["events"]:
         if e["event"] != "TradeEvent" or e["is_buy"]:
             continue
