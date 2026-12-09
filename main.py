@@ -40,10 +40,10 @@ LAM = makefun_bot.LAMPORTS_PER_SOL
 PROBE_TARGET = 50_000_000       # 0.05 SOL per coin, total (probe + top-ups)
 MIN_FIRST_BUY = 5_000_000       # 0.005 SOL: smallest first buy worth sending
 PROBE_AGE_MAX = 10              # slots: only probe coins this young
-PROBE_MIN_MULT = 1.05           # probe only once the price has risen 5% off launch
+PROBE_MIN_MULT = 1.10           # probe only once the price has risen 10% off launch
 TOPUP_AGE_MAX = 120             # slots: top-ups only this soon after launch
 TOPUP_MAX_MULT = 1.35           # top up only while price <= 1.35x first price
-TAKE_PROFIT = 1.15              # sell all at +15% over break-even
+TAKE_PROFIT = 1.25              # sell all at +25% over break-even
 STOP_LOSS = 0.85                # sell all at -15% under break-even
 MAX_HOLD_SLOTS = 300            # slots: sell whatever is left after this
 BUY_SLIPPAGE_BPS = 10_000       # wide open: 2-slot latency on a fast coin
