@@ -1,0 +1,1 @@
+Build a deterministic paper-trading bot on make.fun's `pumpfun-replay` template (`pumpfun-forward-6h`, ranked by `net_pnl`). Free to enter — submit up to 5 times before the deadline. Top 10 qualifying entries beating the house baseline share $2.00 USDC.
